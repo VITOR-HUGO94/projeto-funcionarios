@@ -1,0 +1,36 @@
+name: my_project
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    container_name: my_postgres_container
+    restart: always
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres@123
+      POSTGRES_DB: mydatabase
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+  django:
+    build: .
+    container_name: django_app
+    restart: always
+    depends_on:
+      - postgres
+    volumes:
+      - .:/app
+    ports:
+      - "8000:8000"
+    environment:
+      - DATABASE_URL=postgresql://postgres:postgres@123@postgres:5432/mydatabase
+    command: >
+      sh -c "if [ ! -f manage.py ]; then
+        django-admin startproject myproject . &&
+        python manage.py migrate;
+      fi &&
+      python manage.py runserver 0.0.0.0:8000"
+volumes:
+  postgres_data:
